@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ThoseSports</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="shortcut icon" href="Captura de tela 2025-08-07 112103.png" type="image/x-icon">
+</head>
+<body>
+  <nav class="sidebar">
+    <ul>
+      <li><a href="#registro">Registrar Treino</a></li>
+      <li><a href="#graficos">Gráficos</a></li>
+      <li><a href="imc.html">Cálculo de IMC</a></li>
+      <li><a href="acompanhamento.html">Acompanhammento Profissional</a></li>
+    </ul>
+  </nav>
+  <div class="content">
+    <header>
+      <h1>ThoseSports</h1>
+      <p>Registre treinos, visualize sua evolução e receba feedbacks automáticos!</p>
+    </header>
+
+    <section id="registro">
+      <h2>Registrar Treino</h2>
+      <form id="form-treino">
+        <label>Data: <input type="date" id="data" required></label>
+        <label>Tempo (min): <input type="number" id="tempo" required></label>
+        <label>Distância (km): <input type="number" id="distancia" required></label>
+        <label>Intensidade (1 a 10): <input type="number" id="forca" min="1" max="10" required></label>
+        <button type="submit">Registrar</button>
+      </form>
+    </section>
+
+    <section id="graficos">
+      <h2>Evolução do Atleta</h2>
+      <canvas id="graficoEvolucao" width="600" height="300"></canvas>
+    </section>
+
+    <section id="feedback">
+      <h2>Feedback Automático</h2>
+      <p id="feedbackTexto">Nenhum dado registrado ainda.</p>
+    </section>
+
+    <section id="calorias">
+      <h2>Histórico de Calorias Gastas</h2>
+      <table id="tabelaCalorias">
+        <thead>
+          <tr>
+            <th>Data: </th>
+            <th>Calorias Gastas: </th>
+          </tr>
+        </thead>
+        <tbody>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const form = document.getElementById('form-treino');
+    const ctx = document.getElementById('graficoEvolucao').getContext('2d');
+    const feedbackTexto = document.getElementById('feedbackTexto');
+    const tabelaCalorias = document.getElementById('tabelaCalorias').getElementsByTagName('tbody')[0];
+
+    let dados = {
+      tempo: [],
+      distancia: [],
+      forca: [],
+      datas: [],
+      calorias: [],
+      treinos: []
+    };
+
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Tempo (min)',
+            data: [],
+            borderWidth: 2
+          },
+          {
+            label: 'Distância (km)',
+            data: [],
+            borderWidth: 2
+          },
+          {
+            label: 'Intensidade (1-10)',
+            data: [],
+            borderWidth: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true
+      }
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      
+      const tempo = parseFloat(document.getElementById('tempo').value);
+      const distancia = parseFloat(document.getElementById('distancia').value);
+      const forca = document.getElementById('forca').value;
+      const data = document.getElementById('data').value || new Date().toISOString().split('T')[0];
+
+      dados.treinos.push(`Treino ${dados.treinos.length + 1}`);
+      dados.tempo.push(tempo);
+      dados.distancia.push(distancia);
+      dados.forca.push(forca);
+      dados.datas.push(data);
+
+      const calorias = calcularCalorias(tempo, distancia, forca);
+      dados.calorias.push(calorias);
+      adicionarCaloriasNaTabela(data, calorias);
+      atualizarGrafico();
+      gerarFeedback();
+
+      form.reset();
+    });
+
+    function atualizarGrafico() {
+      chart.data.labels = dados.datas;
+      chart.data.datasets[0].data = dados.tempo;
+      chart.data.datasets[1].data = dados.distancia;
+      chart.data.datasets[2].data = dados.forca;
+      chart.update();
+    }
+
+    function gerarFeedback() {
+      const mediaTempo = media(dados.tempo);
+      const mediaDistancia = media(dados.distancia);
+      const mediaForca = media(dados.forca);
+
+      let mensagem = "Seu desempenho está sendo monitorado com sucesso.";
+
+      if (dados.treinos.length >= 3) {
+        if (dados.tempo.at(-1) > mediaTempo) mensagem += " Você está mantendo bons níveis de resistência.";
+        if (dados.distancia.at(-1) > mediaDistancia) mensagem += " Sua distância percorrida está aumentando.";
+        if (dados.forca.at(-1) < mediaForca) mensagem += " Atenção: sua força diminuiu um pouco.";
+      }
+
+      feedbackTexto.textContent = mensagem;
+    }
+
+    function calcularCalorias(tempo, distancia, forca) {
+      const caloriasPorMinuto = 0.07;
+      const calorias = (tempo * caloriasPorMinuto) + (distancia * 50) + (forca * 10);
+      return calorias;
+    }
+
+    function adicionarCaloriasNaTabela(data, calorias) {
+      const novaLinha = tabelaCalorias.insertRow();
+      const celulaData = novaLinha.insertCell(0);
+      const celulaCalorias = novaLinha.insertCell(1);
+
+      celulaData.textContent = data;
+      celulaCalorias.textContent = calorias.toFixed(2) + ' kcal';
+    }
+
+    function media(lista) {
+      return lista.reduce((a, b) => a + b, 0) / lista.length;
+    }
+  </script>
+</body>
+</html>
